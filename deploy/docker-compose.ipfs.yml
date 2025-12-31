@@ -1,0 +1,58 @@
+version: "3.9"
+
+networks:
+  hypergraph_overlay:
+    external: true
+    name: ${HYPERGRAPH_NETWORK:-hypergraph_overlay}
+
+volumes:
+  ipfs_data:
+  ipfs_staging:
+  ipfs_companion_data:
+  ipfs_companion_staging:
+
+services:
+  ipfs:
+    image: ipfs/kubo:latest
+    container_name: hypergraph-ipfs
+    restart: unless-stopped
+    environment:
+      IPFS_PROFILE: server
+      IPFS_SWARM_KEY: ${IPFS_SWARM_KEY:-}
+      IPFS_API: /ip4/0.0.0.0/tcp/5001
+      IPFS_GATEWAY: /ip4/0.0.0.0/tcp/8080
+    ports:
+      - "${IPFS_SWARM_PORT:-4001}:4001"   # libp2p swarm
+      - "${IPFS_API_PORT:-5001}:5001"     # API
+      - "${IPFS_GATEWAY_PORT:-8080}:8080" # public gateway
+    volumes:
+      - ipfs_data:/data/ipfs
+      - ipfs_staging:/export
+    networks:
+      - hypergraph_overlay
+    healthcheck:
+      test: ["CMD", "ipfs", "swarm", "peers"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  ipfs-companion:
+    image: ipfs/kubo:latest
+    container_name: hypergraph-ipfs-companion
+    restart: unless-stopped
+    # start_ipfs already prepends the ipfs binary; pass only subcommand args
+    command: ["daemon", "--migrate=true", "--enable-pubsub-experiment"]
+    environment:
+      IPFS_PROFILE: server
+      IPFS_API: /ip4/0.0.0.0/tcp/15001
+      IPFS_GATEWAY: /ip4/0.0.0.0/tcp/18080
+    ports:
+      - "${IPFS_COMPANION_SWARM_PORT:-4101}:4001"
+      - "${IPFS_COMPANION_API_PORT:-15001}:15001"
+      - "${IPFS_COMPANION_GATEWAY_PORT:-18080}:18080"
+    volumes:
+      - ipfs_companion_data:/data/ipfs
+      - ipfs_companion_staging:/export
+    networks:
+      - hypergraph_overlay

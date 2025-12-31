@@ -1,0 +1,519 @@
+version: "3.9"
+
+services:
+  nginx:
+    build:
+      context: ..
+      dockerfile: services/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:8443:8443"
+    depends_on:
+      - webapp
+      - api-gateway
+    networks:
+      - hypergraph_overlay
+
+  api-gateway:
+    build:
+      context: ..
+      dockerfile: services/api-gateway/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_API_GATEWAY:-8000}:8000"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  storage-hub:
+    build:
+      context: ..
+      dockerfile: services/storage-hub/Dockerfile
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - PORT_STORAGE_HUB=${PORT_STORAGE_HUB:-5088}
+      - STORAGE_SIGNING_KEY=${STORAGE_SIGNING_KEY:-storage-dev-key}
+      - STORAGE_ROOT=${HYPERGRAPH_STORAGE_DIR:-/data/storage}
+      - STORAGE_PUBLIC_URL=${STORAGE_PUBLIC_URL:-http://localhost:${PORT_STORAGE_HUB:-5088}}
+    ports:
+      - "${HYPERGRAPH_STORAGE_PORT:-5088}:${PORT_STORAGE_HUB:-5088}"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+    
+
+  data-rhizome:
+    build:
+      context: ..
+      dockerfile: services/data-rhizome/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_DATA_RHIZOME:-8001}:8001"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  model-nursery:
+    build:
+      context: ..
+      dockerfile: services/model-nursery/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_MODEL_NURSERY:-8002}:8002"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  sentient-playground:
+    build:
+      context: ..
+      dockerfile: services/sentient-playground/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_SENTIENT_PLAYGROUND:-8003}:8003"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  quantum-service:
+    build:
+      context: ..
+      dockerfile: services/quantum-service/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_QUANTUM_SERVICE:-8004}:8004"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  sdr-capture:
+    build:
+      context: ..
+      dockerfile: services/sdr-capture/Dockerfile
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - INGEST_URL=${SDR_INGEST_URL:-http://factory:3101/api/ingest/sdr}
+      - CENTER_HZ=${SDR_CENTER_HZ:-100000000}
+      - SAMPLE_RATE=${SDR_SAMPLE_RATE:-2048000}
+      - FFT_BINS=${SDR_FFT_BINS:-512}
+      - DEVICE_INDEX=${SDR_DEVICE_INDEX:-0}
+      - INTERVAL_MS=${SDR_INTERVAL_MS:-1000}
+    # Requires SDR USB pass-through; adjust for your runtime
+    privileged: true
+    devices:
+      - "/dev/bus/usb:/dev/bus/usb"
+    networks:
+      - hypergraph_overlay
+
+  gpio-agent:
+    build:
+      context: ..
+      dockerfile: services/gpio-agent/Dockerfile
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - INGEST_URL=${GPIO_INGEST_URL:-http://factory:3101/api/ingest/gpio}
+      - PINS=${GPIO_PINS:-}
+      - INTERVAL_MS=${GPIO_INTERVAL_MS:-1000}
+    privileged: true
+    networks:
+      - hypergraph_overlay
+
+  vision-agent:
+    build:
+      context: ..
+      dockerfile: services/vision-agent/Dockerfile
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - INGEST_URL=${VISION_INGEST_URL:-http://factory:3101/api/ingest/vision}
+      - DEVICE_INDEX=${VISION_DEVICE_INDEX:-0}
+      - INTERVAL_MS=${VISION_INTERVAL_MS:-5000}
+      - ENABLE_CAPTURE=${VISION_ENABLE_CAPTURE:-1}
+    networks:
+      - hypergraph_overlay
+
+  adaptive-optimizer:
+    build:
+      context: ..
+      dockerfile: services/adaptive-optimizer/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_ADAPTIVE_OPTIMIZER:-8005}:8005"
+    networks:
+      - hypergraph_overlay
+
+  collective-intelligence:
+    build:
+      context: ..
+      dockerfile: services/collective-intelligence/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_COLLECTIVE_INTELLIGENCE:-8006}:8006"
+    networks:
+      - hypergraph_overlay
+
+  drawing-ingestor:
+    build:
+      context: ..
+      dockerfile: services/drawing-ingestor/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - GRAPH_SERVICE_URL=${GRAPH_SERVICE_URL:-http://graph:4000}
+      - PORT_DRAWING_INGESTOR=${PORT_DRAWING_INGESTOR:-8013}
+      - RUN_SAMPLE_ON_START=${RUN_SAMPLE_ON_START:-true}
+    ports:
+      - "${PORT_DRAWING_INGESTOR:-8013}:8013"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  twitter-algo-bridge:
+    build:
+      context: ..
+      dockerfile: services/twitter-algo-bridge/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - GRAPH_SERVICE_URL=${GRAPH_SERVICE_URL:-http://graph:4000}
+      - RUN_TWITTER_SAMPLE=${RUN_TWITTER_SAMPLE:-true}
+    ports:
+      - "${PORT_TWITTER_BRIDGE:-8014}:8014"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  creative-coding-lab:
+    build:
+      context: ..
+      dockerfile: services/creative-coding-lab/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - GRAPH_SERVICE_URL=${GRAPH_SERVICE_URL:-http://graph:4000}
+      - DATA_DIR=${DATA_DIR:-/data}
+    ports:
+      - "${PORT_CREATIVE_LAB:-8015}:8015"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  semantic-lab:
+    build:
+      context: ..
+      dockerfile: services/semantic-lab/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - PORT_SEMANTIC_LAB=${PORT_SEMANTIC_LAB:-8016}
+    ports:
+      - "${PORT_SEMANTIC_LAB:-8016}:8016"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  hypergraph-composer:
+    build:
+      context: ..
+      dockerfile: services/hypergraph-composer/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_HYPERGRAPH_COMPOSER:-8007}:8007"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  data-scraper:
+    build:
+      context: ..
+      dockerfile: services/data-scraper/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_DATA_SCRAPER:-8008}:8008"
+    networks:
+      - hypergraph_overlay
+
+  factbook-ingestor:
+    build:
+      context: ..
+      dockerfile: services/factbook-ingestor/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      - GRAPH_SERVICE_URL=${GRAPH_SERVICE_URL:-http://graph:4000}
+      - FACTBOOK_DATA_PATH=${FACTBOOK_DATA_PATH:-data/factbook_sample.json}
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  risk-assessment:
+    build:
+      context: ..
+      dockerfile: services/risk-assessment/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_RISK_ASSESSMENT:-8009}:8009"
+    networks:
+      - hypergraph_overlay
+
+  social-data-lab:
+    build:
+      context: ..
+      dockerfile: services/social-data-lab/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    environment:
+      COMPOSER_URL: ${COMPOSER_URL:-http://hypergraph-composer:8007}
+    ports:
+      - "${PORT_SOCIAL_LAB:-8012}:8012"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  business-intelligence:
+    build:
+      context: ..
+      dockerfile: services/business-intelligence/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_BUSINESS_INTELLIGENCE:-8010}:8010"
+    networks:
+      - hypergraph_overlay
+
+  webapp:
+    build:
+      context: ..
+      dockerfile: services/webapp/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "127.0.0.1:${PORT_WEBAPP:-3000}:3000"
+    depends_on:
+      - model-gateway
+      - graph
+      - pipeline
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  model-gateway:
+    build:
+      context: ..
+      dockerfile: services/model-gateway/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_MODEL_GATEWAY_HOST:-18081}:8080"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  graph:
+    build:
+      context: ..
+      dockerfile: services/graph/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    ports:
+      - "${PORT_GRAPH:-4000}:4000"
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  agents:
+    build:
+      context: ..
+      dockerfile: services/agents/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    depends_on:
+      - model-gateway
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  pipeline:
+    build:
+      context: ..
+      dockerfile: services/data-pipeline/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    depends_on:
+      - graph
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    networks:
+      - hypergraph_overlay
+
+  trainer:
+    build:
+      context: ..
+      dockerfile: services/trainer/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    depends_on:
+      - pipeline
+    volumes:
+      - ${DATA_DIR:-../data}:/data
+    ports:
+      - "9101:9100"
+    # runtime: ${GPU_RUNTIME:-}
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: ${NVIDIA_DRIVER:-nvidia}
+    #           capabilities: ["gpu"]
+    #           count: all
+    networks:
+      hypergraph_overlay:
+        aliases:
+          - finetune-runner
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ${DATA_DIR:-../data}/ollama:/root/.ollama
+    networks:
+      - hypergraph_overlay
+
+  mcp-hub:
+    build:
+      context: ..
+      dockerfile: services/mcp-hub/Dockerfile
+    env_file:
+      - ../.env.${ENV_PROFILE}
+    depends_on:
+      - webapp
+    networks:
+      - hypergraph_overlay
+
+networks:
+  hypergraph_overlay:
+    name: ${HYPERGRAPH_NETWORK:-hypergraph_overlay}
+    external: true
